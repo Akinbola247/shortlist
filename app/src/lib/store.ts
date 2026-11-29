@@ -15,7 +15,8 @@ async function get<T>(key: string): Promise<T | null> {
   const anna = await connectAnna();
   if (anna) {
     const r = await anna.storage.get({ key });
-    return r.exists ? (r.value as T) : null;
+    // Some backends omit `exists`; trust the value itself.
+    return r && r.exists !== false && r.value != null ? (r.value as T) : null;
   }
   const v = localStorage.getItem(key);
   return v ? (JSON.parse(v) as T) : null;
