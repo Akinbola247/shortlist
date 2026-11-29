@@ -3,12 +3,15 @@ import type { Job } from './api';
 
 export type Requirement = { requirement: string; weight: 'must' | 'nice'; status: 'met' | 'partial' | 'missing'; evidence: string; advice: string };
 export type Analysis = { score: number; verdict: string; requirements: Requirement[]; keywords: { present: string[]; missing: string[] }; strengths: string[] };
-export type Change = { original: string; rewritten: string; why: string; verified?: boolean };
+export type Change = { original: string; rewritten: string; why: string; requirement?: string; verified?: boolean };
 export type TailoredCv = {
   name: string;
   headline?: string;
   contact?: string[];
   summary?: string;
+  highlights?: string[];
+  targetRole?: string;
+  targetCompany?: string;
   experience: { role: string; org: string; dates?: string; location?: string; bullets: string[] }[];
   skills: string[];
   education: { degree: string; school: string; dates?: string }[];
@@ -22,6 +25,7 @@ export type Kit = { analysis: Analysis; tailoring: Tailoring; letter: Letter };
 const HONESTY = `Hard rules:
 - Never invent employers, job titles, dates, degrees, certifications, tools, metrics or achievements that are not in the CV.
 - You may rephrase, reorder, merge or emphasise what the CV already says, and surface relevant skills the CV demonstrates.
+- Never inflate scope, seniority or level: do not turn "responsible for" into "owned the full funnel", "helped" into "led", or a B2 language into "bilingual/fluent". Keep the CV's own level of claim.
 - If the CV lacks something the job wants, say so plainly instead of hiding it.
 - Reply with a single JSON object and nothing else. No markdown fences.`;
 
@@ -78,16 +82,32 @@ export function analyse(job: Job, cv: string) {
   );
 }
 
-export function tailor(job: Job, cv: string) {
+function brief(a: Analysis | null): string {
+  if (!a) return '';
+  const reqs = a.requirements.map((r) => `- [${r.weight}] ${r.requirement}: ${r.status}${r.evidence ? ` (evidence: "${r.evidence}")` : ''}`).join('\n');
+  return `\n\nSCREENING NOTES (use these to decide what to emphasise)\nRequirements:\n${reqs}\nKeywords already in the CV: ${a.keywords.present.join(', ')}\nKeywords missing (use ONLY if the CV genuinely supports them): ${a.keywords.missing.join(', ')}\nStrongest selling points: ${a.strengths.join('; ')}`;
+}
+
+export function tailor(job: Job, cv: string, analysis: Analysis | null = null) {
   return ask<Tailoring>(
-    `You are an expert CV writer who tailors CVs to a specific job without ever fabricating.\n${HONESTY}`,
-    `${jobBlock(job)}\n\nCANDIDATE CV\n${cv.slice(0, 14000)}\n\nRewrite the CV for this job. Lead bullets with impact, mirror the posting's language where the CV truly supports it, keep every fact. Return JSON:
-{"cv": {"name": string, "headline": short targeted headline, "contact": [strings from the CV], "summary": 2-3 sentences targeted to this role,
-        "experience": [{"role", "org", "dates", "location", "bullets": [3-6 tailored bullets]}],
-        "skills": [ordered most relevant first, only skills evidenced in the CV], "education": [{"degree", "school", "dates"}], "extras": [{"title", "items"}] },
- "changes": [ the 6-10 most important bullet rewrites, each {"original": the exact original sentence from the CV, "rewritten": your version, "why": short reason tied to the posting} ]}`,
-    5000,
-  ).then((t) => ({ ...t, changes: (t.changes ?? []).map((c) => ({ ...c, verified: grounded(c.original, cv) })) }));
+    `You are an expert CV writer. You re-target a candidate's whole CV at one specific job, section by section, without ever fabricating.\n${HONESTY}`,
+    `${jobBlock(job)}\n\nCANDIDATE CV\n${cv.slice(0, 14000)}${brief(analysis)}\n\nRe-target the ENTIRE CV at this job:
+- headline: the posting's job title (or the closest truthful variant) plus the candidate's most relevant specialism.
+- summary: 2-3 sentences written for THIS role at THIS company, naming the 2-3 requirements the candidate best meets.
+- highlights: 3-5 "key qualifications for this role" bullets, each mapping concrete CV evidence to a top requirement.
+- experience: keep every role and its facts, but reorder each role's bullets so the most relevant to this job come first, rewrite them in the posting's vocabulary where the CV supports it, lead with outcomes and numbers already in the CV, and drop or compress bullets irrelevant to this job (keep at least 2 per role).
+- skills: only skills evidenced in the CV, ordered by how much this posting asks for them.
+- education and extras: keep, trimmed to what helps for this role.
+Return JSON:
+{"cv": {"name", "headline", "contact": [strings from the CV], "summary", "highlights": [..],
+        "experience": [{"role", "org", "dates", "location", "bullets": [..]}],
+        "skills": [..], "education": [{"degree", "school", "dates"}], "extras": [{"title", "items"}] },
+ "changes": [ the 6-10 most important rewrites, each {"original": the exact original sentence from the CV, "rewritten": your version, "requirement": the posting requirement it now targets, "why": short reason} ]}`,
+    6000,
+  ).then((t) => ({
+    cv: { ...t.cv, targetRole: job.title, targetCompany: job.company },
+    changes: (t.changes ?? []).map((c) => ({ ...c, verified: grounded(c.original, cv) })),
+  }));
 }
 
 export function letterAndInterview(job: Job, cv: string) {
@@ -114,11 +134,9 @@ export async function buildKit(job: Job, cv: string, onStep: (step: string, done
     onStep(name, false);
     return p.then((v) => (onStep(name, true), v));
   };
-  const [analysis, tailoring, letter] = await Promise.all([
-    track('analysis', analyse(job, cv)),
-    track('tailoring', tailor(job, cv)),
-    track('letter', letterAndInterview(job, cv)),
-  ]);
+  const letterP = track('letter', letterAndInterview(job, cv));
+  const analysis = await track('analysis', analyse(job, cv));
+  const [tailoring, letter] = await Promise.all([track('tailoring', tailor(job, cv, analysis)), letterP]);
   analysis.score = Math.max(0, Math.min(100, Math.round(Number(analysis.score) || 0)));
   return { analysis, tailoring, letter };
 }
