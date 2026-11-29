@@ -11,7 +11,7 @@ type Step = { key: string; label: string; state: 'wait' | 'run' | 'done' };
 const STEPS: Step[] = [
   { key: 'job', label: 'Reading the job posting', state: 'wait' },
   { key: 'analysis', label: 'Scoring your fit, requirement by requirement', state: 'wait' },
-  { key: 'tailoring', label: 'Rewriting your CV for this role (facts only)', state: 'wait' },
+  { key: 'tailoring', label: 'Re-targeting your whole CV at this job (facts only)', state: 'wait' },
   { key: 'letter', label: 'Drafting the cover letter and interview prep', state: 'wait' },
   { key: 'save', label: 'Saving to your tracker', state: 'wait' },
 ];
@@ -79,7 +79,7 @@ export function NewApplication() {
     return (
       <div className="working">
         <h1>Building your application kit</h1>
-        <p className="lede">Three AI passes run in parallel. This usually takes 20 to 40 seconds.</p>
+        <p className="lede">Your CV is screened first, then rewritten against what the screen found. This usually takes 20 to 40 seconds.</p>
         <ol className="steps">
           {steps.map((s) => (
             <li key={s.key} className={`step ${s.state}`}>
