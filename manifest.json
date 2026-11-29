@@ -1,0 +1,28 @@
+{
+  "schema": 4,
+  "required_executas": [],
+  "tags": ["jobs", "career", "cv", "resume", "cover-letter", "interview", "productivity"],
+  "ui": {
+    "bundle": {
+      "format": "static-spa",
+      "entry": "index.html",
+      "external_origins": ["https://shortlist-anna.vercel.app"]
+    },
+    "views": [
+      {
+        "name": "main",
+        "title": "Shortlist",
+        "default": true,
+        "default_size": { "w": 1100, "h": 780 },
+        "min_size": { "w": 380, "h": 520 }
+      }
+    ],
+    "csp_overrides": {},
+    "state_merge": "last_writer_wins"
+  },
+  "dev": {
+    "fixtures": ["fixtures/*.jsonl"],
+    "seed_storage": {},
+    "user_id": 1
+  }
+}

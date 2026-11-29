@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.vercel/
+.env*
+.anna/credentials*
+*.log
+.DS_Store
+bundle/
+.anna/
