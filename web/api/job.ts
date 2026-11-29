@@ -176,11 +176,25 @@ async function genericPage(u: URL): Promise<Job> {
       /* malformed JSON-LD block: try the next one */
     }
   }
-  const title = decodeEntities(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.trim() ?? '');
+  const meta = (prop: string) => decodeEntities(html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]+content=["']([^"']+)`, 'i'))?.[1]?.trim() ?? '');
+  const rawTitle = meta('og:title') || decodeEntities(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.trim() ?? '');
+  const { title, company } = splitTitle(rawTitle, meta('og:site_name'), u.hostname);
   const main = html.match(/<main[\s\S]*?<\/main>/i)?.[0] ?? html.match(/<body[\s\S]*<\/body>/i)?.[0] ?? html;
   const text = htmlToText(main);
   if (text.length < 300) throw new HttpError(422, 'This page renders its content with JavaScript, so it could not be read. Paste the job description text instead.');
-  return { title, company: u.hostname.replace(/^www\./, ''), location: '', description: text, source: 'page-text', url: u.toString() };
+  return { title, company, location: '', description: text, source: 'page-text', url: u.toString() };
+}
+
+/** "Account Executive - Careers at Airbnb" → { title: "Account Executive", company: "Airbnb" }. */
+export function splitTitle(raw: string, siteName: string, host: string): { title: string; company: string } {
+  const parts = raw.split(/\s+[|–—-]\s+/).map((s) => s.trim()).filter(Boolean);
+  const title = parts[0] ?? raw;
+  const rest = parts.slice(1).join(' ');
+  const fromRest = rest.match(/(?:careers|jobs)\s+(?:at|@)\s+(.+)/i)?.[1] ?? rest.replace(/\b(careers?|jobs?|hiring)\b/gi, '').trim();
+  const fromHost = host.replace(/^(www|careers|jobs|apply)\./, '').split('.')[0];
+  const cleanSite = siteName.replace(/^(careers|jobs)\s+(at|@)\s+/i, '').trim();
+  const company = (cleanSite || fromRest || fromHost).replace(/\s*(careers?|jobs?)$/i, '').trim();
+  return { title, company: company ? company[0].toUpperCase() + company.slice(1) : fromHost };
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
