@@ -8,6 +8,17 @@ import { connectAnna } from './anna';
 export async function saveFile(filename: string, contentType: string, bytes: Uint8Array): Promise<'anna' | 'browser'> {
   const anna = await connectAnna();
   if (anna) {
+    try {
+      return await saveViaAnna(anna, filename, contentType, bytes);
+    } catch {
+      /* host file store unavailable: fall back to a direct browser download */
+    }
+  }
+  return saveViaBrowser(filename, contentType, bytes);
+}
+
+async function saveViaAnna(anna: NonNullable<Awaited<ReturnType<typeof connectAnna>>>, filename: string, contentType: string, bytes: Uint8Array): Promise<'anna'> {
+  {
     const path = `exports/${Date.now()}-${filename}`;
     const init = await anna.files.upload_init({ path, content_type: contentType, size: bytes.byteLength });
     const put = await fetch(init.put_url, { method: 'PUT', headers: { 'Content-Type': contentType, ...(init.headers ?? {}) }, body: bytes as unknown as BodyInit });
@@ -16,6 +27,9 @@ export async function saveFile(filename: string, contentType: string, bytes: Uin
     await anna.files.download({ path, filename });
     return 'anna';
   }
+}
+
+function saveViaBrowser(filename: string, contentType: string, bytes: Uint8Array): 'browser' {
   const url = URL.createObjectURL(new Blob([bytes as unknown as BlobPart], { type: contentType }));
   const a = Object.assign(document.createElement('a'), { href: url, download: filename });
   document.body.appendChild(a);
