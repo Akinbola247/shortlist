@@ -12,6 +12,7 @@ export type TailoredCv = {
   headline?: string;
   contact?: string[];
   summary?: string;
+  highlights?: string[];
   experience?: { role: string; org: string; dates?: string; location?: string; bullets: string[] }[];
   skills?: string[];
   education?: { degree: string; school: string; dates?: string }[];
@@ -54,6 +55,12 @@ export function buildDocx(cv: TailoredCv): Document {
   if (str(cv.summary, 1500)) {
     kids.push(section('Summary'));
     kids.push(new Paragraph({ spacing: { after: 80 }, children: [new TextRun({ text: str(cv.summary, 1500), size: 21, color: INK })] }));
+  }
+
+  const hl = arr<string>(cv.highlights, 6).map((h) => str(h)).filter(Boolean);
+  if (hl.length) {
+    kids.push(section('Key Qualifications'));
+    for (const h of hl) kids.push(bullet(h));
   }
 
   const exp = arr<any>(cv.experience, 12);
