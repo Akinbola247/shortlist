@@ -1,6 +1,20 @@
 {
+  "slug": "shortlist",
   "name": "Shortlist",
   "tagline": "Paste a job link, get a tailored CV, cover letter and interview prep in 30 seconds.",
   "description": "Shortlist is your AI job-application copilot. Paste a job link (Greenhouse, Lever, Ashby and most career pages) or the description, and add your CV once (PDF, Word or text, read on your device). In about 30 seconds you get: a match score with a requirement-by-requirement breakdown that quotes your own CV as evidence; the keywords screeners look for, found and missing; a tailored CV with every rewrite shown side by side with your original and never an invented fact; a downloadable ATS-friendly Word CV; a cover letter in your voice; and five likely interview questions with STAR answers built from your experience. Every kit is saved to a personal tracker so you can follow each application from draft to offer.",
-  "category": "productivity"
+  "category": "productivity",
+  "logo_url": "https://shortlist-anna.vercel.app/store/logo.png",
+  "cover_url": "https://shortlist-anna.vercel.app/store/cover.png",
+  "screenshots": [
+    "https://shortlist-anna.vercel.app/store/1-new.png",
+    "https://shortlist-anna.vercel.app/store/3-match.png",
+    "https://shortlist-anna.vercel.app/store/4-cv.png",
+    "https://shortlist-anna.vercel.app/store/5-letter.png",
+    "https://shortlist-anna.vercel.app/store/6-interview.png",
+    "https://shortlist-anna.vercel.app/store/7-tracker.png"
+  ],
+  "homepage_url": "https://shortlist-anna.vercel.app",
+  "support_url": "https://github.com/Akinbola247/shortlist/issues",
+  "privacy_url": "https://shortlist-anna.vercel.app/privacy.html"
 }
