@@ -220,7 +220,6 @@ function CvPreview({ cv }: { cv: Application['kit']['tailoring']['cv'] }) {
       <h2>{cv.name}</h2>
       {cv.headline && <div className="cvp-head">{cv.headline}</div>}
       {cv.contact?.length ? <div className="cvp-contact">{cv.contact.join('  ·  ')}</div> : null}
-      {cv.targetRole && <div className="cvp-target">Tailored for {cv.targetRole}{cv.targetCompany ? ` at ${cv.targetCompany}` : ''}</div>}
       {cv.summary && (
         <>
           <h4>Summary</h4>
