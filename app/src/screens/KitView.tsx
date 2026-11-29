@@ -156,6 +156,7 @@ export function KitView({ id, tab = 'match' }: { id: string; tab?: string }) {
                     <span className="tag">After</span>
                     <mark>{c.rewritten}</mark>
                     <div className="why">
+                      {c.requirement && <span className="targets">Targets: {c.requirement}</span>}
                       {c.why}
                       {c.verified === false && <span className="unverified"> · Check this one: the original line wasn’t found word-for-word in your CV.</span>}
                     </div>
@@ -206,6 +207,7 @@ export function KitView({ id, tab = 'match' }: { id: string; tab?: string }) {
 
 function cvAsText(cv: Application['kit']['tailoring']['cv']): string {
   const out = [cv.name, cv.headline, (cv.contact ?? []).join(' | '), '', cv.summary ? `SUMMARY\n${cv.summary}\n` : ''];
+  if (cv.highlights?.length) out.push('KEY QUALIFICATIONS', ...cv.highlights.map((h) => `- ${h}`), '');
   if (cv.experience?.length) out.push('EXPERIENCE', ...cv.experience.flatMap((e) => [`${e.role}, ${e.org}${e.dates ? ` (${e.dates})` : ''}`, ...e.bullets.map((b) => `- ${b}`), '']));
   if (cv.skills?.length) out.push('SKILLS', cv.skills.join(', '), '');
   if (cv.education?.length) out.push('EDUCATION', ...cv.education.map((e) => [e.degree, e.school, e.dates].filter(Boolean).join(', ')));
@@ -218,12 +220,23 @@ function CvPreview({ cv }: { cv: Application['kit']['tailoring']['cv'] }) {
       <h2>{cv.name}</h2>
       {cv.headline && <div className="cvp-head">{cv.headline}</div>}
       {cv.contact?.length ? <div className="cvp-contact">{cv.contact.join('  ·  ')}</div> : null}
+      {cv.targetRole && <div className="cvp-target">Tailored for {cv.targetRole}{cv.targetCompany ? ` at ${cv.targetCompany}` : ''}</div>}
       {cv.summary && (
         <>
           <h4>Summary</h4>
           <p>{cv.summary}</p>
         </>
       )}
+      {cv.highlights?.length ? (
+        <>
+          <h4>Key qualifications for this role</h4>
+          <ul>
+            {cv.highlights.map((h, i) => (
+              <li key={i}>{h}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {cv.experience?.length ? <h4>Experience</h4> : null}
       {cv.experience?.map((e, i) => (
         <div key={i} className="cvp-job">
