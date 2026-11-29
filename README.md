@@ -11,7 +11,7 @@ Paste a job link (or the description) and add your CV once. In about 30 seconds 
 - **Cover letter** in your own voice, and **five interview questions** with STAR answers built from your experience
 - **Tracker** that keeps every kit from draft to offer
 
-Landing page: https://shortlist-anna.vercel.app
+Install on Anna: https://anna.partners/store/@kenzman/shortlist · Landing page: https://shortlist-anna.vercel.app
 
 ## How it works
 
