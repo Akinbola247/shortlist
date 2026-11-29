@@ -135,9 +135,14 @@ export function KitView({ id, tab = 'match' }: { id: string; tab?: string }) {
             kicker={`${kit.tailoring.changes.length} rewrites, every one traced to your original`}
             title="Before and after"
             right={
-              <button className="btn primary" onClick={download} disabled={busy}>
-                {Icon.down} {busy ? 'Preparing…' : 'Download .docx'}
-              </button>
+              <div className="btn-row">
+                <button className="btn" onClick={async () => flash((await copyText(cvAsText(kit.tailoring.cv))) ? 'Tailored CV copied as text' : 'Copy failed: select the preview text instead')}>
+                  {Icon.copy} Copy text
+                </button>
+                <button className="btn primary" onClick={download} disabled={busy}>
+                  {Icon.down} {busy ? 'Preparing…' : 'Download .docx'}
+                </button>
+              </div>
             }
           >
             <div className="diffs">
@@ -197,6 +202,14 @@ export function KitView({ id, tab = 'match' }: { id: string; tab?: string }) {
       {toast && <div className="toast">{toast}</div>}
     </div>
   );
+}
+
+function cvAsText(cv: Application['kit']['tailoring']['cv']): string {
+  const out = [cv.name, cv.headline, (cv.contact ?? []).join(' | '), '', cv.summary ? `SUMMARY\n${cv.summary}\n` : ''];
+  if (cv.experience?.length) out.push('EXPERIENCE', ...cv.experience.flatMap((e) => [`${e.role}, ${e.org}${e.dates ? ` (${e.dates})` : ''}`, ...e.bullets.map((b) => `- ${b}`), '']));
+  if (cv.skills?.length) out.push('SKILLS', cv.skills.join(', '), '');
+  if (cv.education?.length) out.push('EDUCATION', ...cv.education.map((e) => [e.degree, e.school, e.dates].filter(Boolean).join(', ')));
+  return out.filter((l) => l !== undefined).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 function CvPreview({ cv }: { cv: Application['kit']['tailoring']['cv'] }) {

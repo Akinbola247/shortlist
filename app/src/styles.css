@@ -166,3 +166,4 @@ select { font: 500 13.5px var(--body); border: 1px solid var(--rule); border-rad
   .top { flex-wrap: wrap; }
 }
 @media (max-width: 520px) { .board { grid-template-columns: 1fr; } main { padding: 18px 14px 50px; } }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
