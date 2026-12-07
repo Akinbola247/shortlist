@@ -12,7 +12,8 @@ const STEPS: Step[] = [
   { key: 'job', label: 'Reading the job posting', state: 'wait' },
   { key: 'analysis', label: 'Scoring your fit, requirement by requirement', state: 'wait' },
   { key: 'tailoring', label: 'Re-targeting your whole CV at this job (facts only)', state: 'wait' },
-  { key: 'letter', label: 'Drafting the cover letter and interview prep', state: 'wait' },
+  { key: 'letter', label: 'Drafting the cover letter', state: 'wait' },
+  { key: 'interview', label: 'Drafting interview answers, every sentence checked against your CV', state: 'wait' },
   { key: 'save', label: 'Saving to your tracker', state: 'wait' },
 ];
 
