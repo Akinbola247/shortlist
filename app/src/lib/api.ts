@@ -17,7 +17,10 @@ export async function fetchJob(url: string): Promise<Job> {
 
 export function jobFromText(text: string): Job {
   const lines = text.trim().split('\n').map((l) => l.trim()).filter(Boolean);
-  return { title: (lines[0] ?? 'Role').slice(0, 120), company: '', location: '', description: text.trim(), source: 'pasted' };
+  // A pasted posting often runs on from its title; keep the title to the first sentence.
+  const first = lines[0] ?? 'Role';
+  const title = first.length > 80 ? first.split(/(?<=[a-z0-9)]{3})\.\s/i)[0] : first;
+  return { title: title.slice(0, 120), company: '', location: '', description: text.trim(), source: 'pasted' };
 }
 
 export async function exportDocx(cv: object): Promise<{ filename: string; contentType: string; bytes: Uint8Array }> {
