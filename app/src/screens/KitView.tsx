@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { exportDocx } from '../lib/api';
 import { copyText, saveFile } from '../lib/download';
-import { friendlyError } from '../lib/anna';
+import { connectAnna, friendlyError } from '../lib/anna';
+import { coverLetter, interviewPrep, type Interview } from '../lib/ai';
 import { store, type Application, type Status as AppStatus } from '../lib/store';
 import { Card, Icon, ScoreDial, Status } from './ui';
 
@@ -46,6 +47,43 @@ export function KitView({ id, tab = 'match' }: { id: string; tab?: string }) {
       setBusy(false);
     }
   }
+
+  // Kits from before 1.0.3 hold a letter and interview answers that were never checked against the CV.
+  const legacy = kit.letter.letterFill === undefined || kit.letter.interview.some((q) => !q.lines);
+  const noLetter = !legacy && !kit.letter.coverLetter.trim();
+
+  async function rebuildChecked() {
+    setBusy(true);
+    try {
+      const saved = await store.getCv();
+      if (!saved?.text) throw new Error('Add your CV on the My CV page first.');
+      if (!(await connectAnna())) throw new Error('Open Shortlist inside Anna to rebuild these drafts.');
+      // A kit that only lacks its letter keeps its checked interview answers.
+      const [letter, interview] = await Promise.all([coverLetter(job, saved.text), legacy ? interviewPrep(job, saved.text) : kit.letter.interview]);
+      const next = { ...app!, kit: { ...kit, letter: { coverLetter: letter.text, letterFill: letter.fill, interview } } };
+      await store.save(next);
+      setApp(next);
+      flash(legacy ? 'Cover letter and interview prep rebuilt from your CV' : 'Cover letter drafted from your CV');
+    } catch (e) {
+      flash(friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const rebuildCard = (
+    <Card kicker="Made by an earlier version" title="Rebuild your cover letter and interview prep">
+      <p className="lede">
+        These drafts were written before Shortlist checked every sentence against your CV, so they may include things your CV doesn’t say. Rebuild them to get a letter and answers where each sentence about you is traced to your CV, and anything missing is left for you to add.
+      </p>
+      <div className="cta-row">
+        <button className="btn primary" onClick={rebuildChecked} disabled={busy}>
+          {busy ? 'Rebuilding…' : 'Rebuild from my CV'}
+        </button>
+        <span className="hint">Uses your saved CV and a few Anna credits.</span>
+      </div>
+    </Card>
+  );
 
   async function setStatus(s: AppStatus) {
     await store.setStatus(id, s);
@@ -132,7 +170,7 @@ export function KitView({ id, tab = 'match' }: { id: string; tab?: string }) {
       {tab === 'cv' && (
         <>
           <Card
-            kicker={`${kit.tailoring.changes.length} rewrites, every one traced to your original`}
+            kicker={kit.tailoring.changes.length ? `${kit.tailoring.changes.length} ${kit.tailoring.changes.length === 1 ? 'rewrite' : 'rewrites'}, every one checked against your original` : 'Your own wording, chosen for this role'}
             title="Before and after"
             right={
               <div className="btn-row">
@@ -145,6 +183,9 @@ export function KitView({ id, tab = 'match' }: { id: string; tab?: string }) {
               </div>
             }
           >
+            {kit.tailoring.changes.length === 0 && (
+              <p className="hint">Your CV’s lines already say what this role asks for, so Shortlist kept your wording and chose and ordered the lines that fit this job.</p>
+            )}
             <div className="diffs">
               {kit.tailoring.changes.map((c, i) => (
                 <div key={i} className="diff">
@@ -171,37 +212,124 @@ export function KitView({ id, tab = 'match' }: { id: string; tab?: string }) {
         </>
       )}
 
-      {tab === 'letter' && (
-        <Card
-          kicker="In your voice, from your CV"
-          title="Cover letter"
-          right={
-            <button className="btn" onClick={async () => flash((await copyText(kit.letter.coverLetter)) ? 'Cover letter copied' : 'Copy failed: select the text instead')}>
-              {Icon.copy} Copy
-            </button>
-          }
-        >
-          <div className="letter">
-            {kit.letter.coverLetter.split(/\n\n+/).map((p, i) => (
-              <p key={i}>{p}</p>
+      {tab === 'letter' &&
+        (legacy ? (
+          rebuildCard
+        ) : noLetter ? (
+          <Card kicker="Not drafted yet" title="Cover letter">
+            <p className="lede">The AI didn’t finish the cover letter for this application. Draft it now; every sentence about you will come from your CV.</p>
+            <div className="cta-row">
+              <button className="btn primary" onClick={rebuildChecked} disabled={busy}>
+                {busy ? 'Drafting…' : 'Draft my cover letter'}
+              </button>
+              <span className="hint">Uses your saved CV and a few Anna credits.</span>
+            </div>
+          </Card>
+        ) : (
+          <Card
+            kicker="Every sentence about you is from your CV"
+            title="Cover letter"
+            right={
+              <button className="btn" onClick={async () => flash((await copyText(kit.letter.coverLetter)) ? 'Cover letter copied' : 'Copy failed: select the text instead')}>
+                {Icon.copy} Copy
+              </button>
+            }
+          >
+            <div className="letter">
+              {kit.letter.coverLetter.split(/\n\n+/).map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+            </div>
+            {kit.letter.letterFill?.length ? (
+              <div className="fill">
+                <div className="fill-h">{Icon.warn} Make it yours</div>
+                <p className="fill-note">Only you can add this. Write it in your own words before you send the letter.</p>
+                <ul>
+                  {kit.letter.letterFill.map((f, i) => (
+                    <li key={i}>{f}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </Card>
+        ))}
+
+      {tab === 'interview' &&
+        (legacy ? (
+          rebuildCard
+        ) : (
+          <div className="qs">
+            <p className="hint qs-note">Every sentence in these answers comes from your CV. Anything your CV doesn’t say, like how a story ended, is left for you to add.</p>
+            {kit.letter.interview.map((q, i) => (
+              <InterviewCard key={i} n={i + 1} q={q} onCopy={async (t) => flash((await copyText(t)) ? 'Answer copied' : 'Copy failed: select the text instead')} />
             ))}
           </div>
-        </Card>
-      )}
-
-      {tab === 'interview' && (
-        <div className="qs">
-          {kit.letter.interview.map((q, i) => (
-            <Card key={i} kicker={`Question ${i + 1} · they’re testing: ${q.why}`}>
-              <h3 className="q">{q.question}</h3>
-              <p className="ans">{q.answer}</p>
-            </Card>
-          ))}
-        </div>
-      )}
+        ))}
 
       {toast && <div className="toast">{toast}</div>}
     </div>
+  );
+}
+
+function InterviewCard({ n, q, onCopy }: { n: number; q: Interview; onCopy: (text: string) => void }) {
+  const lines = q.lines ?? [];
+  return (
+    <Card
+      kicker={`Question ${n}${q.why ? ` · they’re testing: ${q.why}` : ''}`}
+      right={
+        lines.length ? (
+          <button className="btn" onClick={() => onCopy(q.answer)}>
+            {Icon.copy} Copy answer
+          </button>
+        ) : undefined
+      }
+    >
+      <h3 className="q">{q.question}</h3>
+      {lines.length ? (
+        <>
+          <div className="ans-label">Your answer, from your CV</div>
+          <p className="ans">{q.answer}</p>
+        </>
+      ) : (
+        <p className="ans muted">Your CV doesn’t say anything Shortlist can use for this question, so no answer was drafted.</p>
+      )}
+      {q.fill?.length ? (
+        <div className="fill">
+          <div className="fill-h">
+            {Icon.warn} Add from your own experience
+          </div>
+          <p className="fill-note">Your CV doesn’t say this. Add it to your answer only if it’s true.</p>
+          <ul>
+            {q.fill.map((f, i) => (
+              <li key={i}>{f}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {q.tip ? (
+        <p className="tip">
+          <span className="tag">Suggestion, not part of your answer</span>
+          {q.tip}
+        </p>
+      ) : null}
+      {lines.length ? (
+        <details className="sources">
+          <summary>Where each sentence comes from in your CV</summary>
+          <ol>
+            {lines.map((l, i) => (
+              <li key={i}>
+                <span>{l.text}</span>
+                {l.cv.map((c, j) => (
+                  <q key={j} className="evidence">
+                    {c}
+                  </q>
+                ))}
+              </li>
+            ))}
+          </ol>
+        </details>
+      ) : null}
+    </Card>
   );
 }
 

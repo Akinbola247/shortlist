@@ -42,7 +42,7 @@ main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 28px 22
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 26px; }
 .stack { display: grid; gap: 18px; align-content: start; }
 
-.btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--ink); background: var(--card); color: var(--ink); font: 600 14px var(--body); padding: 9px 14px; border-radius: 10px; cursor: pointer; text-decoration: none; }
+.btn { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; border: 1px solid var(--ink); background: var(--card); color: var(--ink); font: 600 14px var(--body); padding: 9px 14px; border-radius: 10px; cursor: pointer; text-decoration: none; }
 .btn:hover { background: var(--paper); }
 .btn.primary { background: var(--ink); color: var(--paper); }
 .btn.primary:hover { background: #2b2930; }
@@ -134,7 +134,20 @@ select { font: 500 13.5px var(--body); border: 1px solid var(--rule); border-rad
 .letter p { margin: 0 0 14px; }
 .qs { display: grid; gap: 14px; }
 .q { font-size: 20px; margin-bottom: 8px; }
-.ans { margin: 0; }
+.ans { margin: 0; font-size: 16px; line-height: 1.65; max-width: 720px; }
+.ans.muted { color: var(--muted); font-size: 15px; }
+.ans-label { font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--good); margin-bottom: 4px; }
+.qs-note { margin: 0 0 2px; }
+.fill { margin-top: 14px; padding: 12px 14px; border: 1.5px dashed var(--warn); border-radius: 10px; background: #fdf7e8; max-width: 720px; }
+.fill-h { display: flex; align-items: center; gap: 6px; font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: #8c600c; }
+.fill-h .ic { width: 15px; height: 15px; }
+.fill-note { margin: 4px 0 6px; font-size: 13px; color: var(--muted); }
+.fill ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14.5px; }
+.tip { margin: 12px 0 0; font-size: 14px; color: var(--muted); max-width: 720px; }
+.sources { margin-top: 12px; font-size: 13.5px; }
+.sources summary { cursor: pointer; color: var(--muted); font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: .05em; }
+.sources ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 8px; }
+.sources .evidence { margin-top: 2px; }
 
 .tracker-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 20px; }
 .stats { display: flex; gap: 22px; }
