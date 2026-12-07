@@ -20,13 +20,13 @@ flowchart LR
   U[User in Anna] --> W[Shortlist window<br/>static SPA in a sandboxed iframe]
   W -- job link --> J[Vercel /api/job<br/>Greenhouse, Lever, Ashby feeds<br/>JSON-LD, page text]
   W -- CV file --> R[On-device reading<br/>pdf.js, mammoth]
-  W -- 3 parallel prompts --> L[Anna llm.complete<br/>user's model and credits]
+  W -- 4 prompts + fact check --> L[Anna llm.complete<br/>user's model and credits]
   W -- kit + tracker --> S[Anna storage]
   W -- tailored CV --> X[Vercel /api/export<br/>.docx] --> F[Anna files.download]
 ```
 
-- **AI**: three parallel `llm.complete` calls through the Anna host (fit analysis, CV tailoring, letter and interview prep). No API keys in the app; runs are billed to the user's Anna credits.
-- **Honesty guard**: prompts forbid inventing facts, and every rewrite's "original" line is checked against the CV text (token overlap); anything not found is flagged in the UI.
+- **AI**: four `llm.complete` calls through the Anna host (fit analysis, CV tailoring, cover letter, interview prep), plus one repair call when a draft fails the fact check. No API keys in the app; runs are billed to the user's Anna credits.
+- **Honesty guard** (`app/src/lib/grounding.ts`): every sentence about the candidate in the tailored CV, cover letter and interview answers must cite CV text word for word, and every content word in it must be backed by the CV sentences it cites. A word the CV only uses in a negation ("did not close the incident") can't appear as a positive claim, so "logged" can't turn into "resolved". Cover-letter sentences that cite nothing may describe the role only in the posting's own words. Failing sentences get one rewrite, then are removed (CV bullets fall back to the CV's own wording). Results the CV doesn't state are shown as prompts for the applicant to fill in, outside the drafted answer.
 - **Job reader** (`web/api/job.ts`): official public feeds for Greenhouse, Lever and Ashby; schema.org `JobPosting` JSON-LD for other career sites; main-text fallback; private-network URLs are refused.
 - **Export** (`web/api/export.ts`): builds a clean single-column Word document with the `docx` library; the app saves it through Anna's host-mediated `files.download` (with a direct browser fallback).
 
